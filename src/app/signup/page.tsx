@@ -3,16 +3,17 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Eye, EyeOff, Scissors, User, Phone, Mail, CheckCircle, RefreshCw, ShieldCheck } from 'lucide-react'
+import { Scissors, User, Phone, Mail, CheckCircle, RefreshCw, ShieldCheck } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useLanguage } from '@/lib/context/LanguageContext'
 import LanguageSelector from '@/components/LanguageSelector'
+import PasswordField from '@/components/PasswordField'
 
 export default function SignupPage() {
   const router = useRouter()
   const { t } = useLanguage()
   const [form, setForm] = useState({ fullName: '', email: '', phone: '', password: '', confirmPassword: '' })
-  const [showPassword, setShowPassword] = useState(false)
+  const [passwordValid, setPasswordValid] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [emailSent, setEmailSent] = useState(false)
@@ -27,9 +28,7 @@ export default function SignupPage() {
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!form.fullName || !form.email || !form.password) { setError(t('signup', 'err_required')); return }
-    if (form.password.length < 8) { setError(t('signup', 'err_length')); return }
-    if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9])/.test(form.password)) { setError(t('signup', 'err_weak')); return }
-    if (form.password !== form.confirmPassword) { setError(t('signup', 'err_match')); return }
+    if (!passwordValid) { setError(t('password_field', 'err_weak_score')); return }
 
     setLoading(true)
     setError('')
@@ -45,7 +44,12 @@ export default function SignupPage() {
       })
       if (signUpError) {
         console.error('[signup] auth.signUp failed:', signUpError.status, signUpError.message)
-        setError(signUpError.message)
+        // Supabase's own server-side password policy rejected it even though
+        // our client-side check (and its own strength meter) allowed it --
+        // show a translated message rather than Supabase's raw English one.
+        const isWeakPassword = signUpError.code === 'weak_password'
+          || /password/i.test(signUpError.message) && /weak|characters|should contain/i.test(signUpError.message)
+        setError(isWeakPassword ? t('password_field', 'err_weak_server') : signUpError.message)
         setLoading(false)
         return
       }
@@ -266,26 +270,14 @@ export default function SignupPage() {
             </div>
           </div>
 
-          <div>
-            <label style={{ fontSize: 13, fontWeight: 600, color: '#555', display: 'block', marginBottom: 6 }}>{t('signup', 'password')} *</label>
-            <div className="relative">
-              <input type={showPassword ? 'text' : 'password'} value={form.password} onChange={e => update('password', e.target.value)}
-                placeholder={t('signup', 'placeholder_password')} className="w-full px-4 py-3.5 rounded-xl pr-12 outline-none transition-all"
-                style={InputStyle} onFocus={e => e.target.style.borderColor = '#e91e8c'} onBlur={e => e.target.style.borderColor = '#e8e8e8'} />
-              <button type="button" onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-4 top-1/2 -translate-y-1/2" style={{ color: '#9e9e9e' }}>
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
-            <p style={{ fontSize: 11, color: '#9e9e9e', marginTop: 4 }}>{t('signup', 'password_hint')}</p>
-          </div>
-
-          <div>
-            <label style={{ fontSize: 13, fontWeight: 600, color: '#555', display: 'block', marginBottom: 6 }}>{t('signup', 'confirm_password')} *</label>
-            <input type="password" value={form.confirmPassword} onChange={e => update('confirmPassword', e.target.value)}
-              placeholder={t('signup', 'placeholder_confirm')} className="w-full px-4 py-3.5 rounded-xl outline-none transition-all"
-              style={InputStyle} onFocus={e => e.target.style.borderColor = '#e91e8c'} onBlur={e => e.target.style.borderColor = '#e8e8e8'} />
-          </div>
+          <PasswordField
+            password={form.password}
+            confirmPassword={form.confirmPassword}
+            onPasswordChange={v => update('password', v)}
+            onConfirmPasswordChange={v => update('confirmPassword', v)}
+            userInputs={[form.fullName, form.email, form.email.split('@')[0], 'tarzi'].filter(Boolean)}
+            onValidityChange={setPasswordValid}
+          />
 
           <button type="submit" disabled={loading}
             className="w-full py-4 rounded-full text-white font-bold text-base mt-2 transition-all"
