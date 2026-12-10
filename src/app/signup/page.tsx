@@ -29,10 +29,11 @@ export default function SignupPage() {
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!form.fullName || !form.email || !form.password) { setError(t('signup', 'err_required')); return }
-    // Validate synchronously here rather than trusting a state value fed by
-    // a child useEffect, which can lag a fast type-then-submit sequence
-    // (e.g. browser autofill + Enter).
-    if (!isPasswordValid(form.password, form.confirmPassword, passwordUserInputs)) {
+    // Validate here (not a state value fed by a child useEffect, which can
+    // lag a fast type-then-submit sequence) -- this awaits the lazy-loaded
+    // zxcvbn dictionaries if they haven't finished loading yet, so submit
+    // is blocked until the full strength check has actually run.
+    if (!(await isPasswordValid(form.password, form.confirmPassword, passwordUserInputs))) {
       setError(t('password_field', 'err_weak_score')); return
     }
 
