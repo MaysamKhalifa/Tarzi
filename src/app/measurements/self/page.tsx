@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState, useEffect, Suspense } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import PageHeader from '@/components/layout/PageHeader'
 import { createClient } from '@/lib/supabase/client'
 import { useApp } from '@/lib/context/AppContext'
@@ -70,8 +70,10 @@ function MeasureField({ label, field, fields, unit, update }: MeasureFieldProps)
 }
 // ─────────────────────────────────────────────────────────────────────────────
 
-export default function MeasureBySelfPage() {
+function MeasureBySelfContent() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const editId = searchParams.get('id')
   const { user } = useApp()
   const { t, isRTL } = useLanguage()
   const [name, setName] = useState('')
@@ -85,6 +87,43 @@ export default function MeasureBySelfPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
+  const [loadingProfile, setLoadingProfile] = useState(!!editId)
+
+  useEffect(() => {
+    if (!editId || !user) { setLoadingProfile(false); return }
+    createClient()
+      .from('measurements')
+      .select('*')
+      .eq('id', editId)
+      .eq('user_id', user.id)
+      .single()
+      .then(({ data, error: fetchErr }) => {
+        if (fetchErr || !data) {
+          setError(t('measure_self', 'err_generic'))
+          setLoadingProfile(false)
+          return
+        }
+        setName(data.name ?? '')
+        setGender((data.gender as Gender) ?? 'female')
+        setUnit((data.unit as Unit) ?? 'cm')
+        setIsDefault(!!data.is_default)
+        setFields({
+          chest: data.chest?.toString() ?? '',
+          waist: data.waist?.toString() ?? '',
+          hips: data.hips?.toString() ?? '',
+          shoulder: data.shoulder_width?.toString() ?? '',
+          armLength: data.arm_length?.toString() ?? '',
+          neck: data.neck?.toString() ?? '',
+          inseam: data.inseam?.toString() ?? '',
+          thigh: data.thigh?.toString() ?? '',
+          height: data.height?.toString() ?? '',
+          weight: data.weight?.toString() ?? '',
+          notes: data.notes ?? '',
+        })
+        setLoadingProfile(false)
+      })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editId, user?.id])
 
   const update = (k: keyof MeasurementFields, v: string) =>
     setFields(f => ({ ...f, [k]: v }))
@@ -119,9 +158,11 @@ export default function MeasureBySelfPage() {
         notes: fields.notes.trim() || null,
         is_default: isDefault,
       }
-      const { error: insertError } = await supabase.from('measurements').insert(payload)
-      if (insertError) {
-        setError(`${t('measure_self', 'err_save_failed')} ${insertError.message}`)
+      const { error: saveError } = editId
+        ? await supabase.from('measurements').update(payload).eq('id', editId).eq('user_id', user.id)
+        : await supabase.from('measurements').insert(payload)
+      if (saveError) {
+        setError(`${t('measure_self', 'err_save_failed')} ${saveError.message}`)
         return
       }
       setSuccess(true)
@@ -134,10 +175,19 @@ export default function MeasureBySelfPage() {
     }
   }
 
+  if (loadingProfile) {
+    return (
+      <div className="min-h-dvh bg-white flex flex-col items-center justify-center gap-3" dir={isRTL ? 'rtl' : 'ltr'}>
+        <div className="w-10 h-10 rounded-full border-2 border-pink-200 border-t-pink-500 animate-spin" />
+        <p style={{ fontSize: 13, color: '#9e9e9e' }}>{t('measure_self', 'loading_profile')}</p>
+      </div>
+    )
+  }
+
   return (
     <div className="min-h-dvh bg-white pb-8" dir={isRTL ? 'rtl' : 'ltr'}>
       <PageHeader
-        title={t('measure_self', 'title')}
+        title={editId ? t('measure_self', 'edit_title') : t('measure_self', 'title')}
         subtitle={`${t('measure_self', 'subtitle')} ${unit}`}
       />
 
@@ -284,9 +334,25 @@ export default function MeasureBySelfPage() {
             background: success ? '#4caf50' : saving ? '#f9a0c8' : 'linear-gradient(135deg, #e91e8c 0%, #f06292 100%)',
             boxShadow: '0 4px 15px rgba(233, 30, 140, 0.3)',
           }}>
-          {success ? (<><Check size={18} /> {t('measure_self', 'saved')}</>) : saving ? t('measure_self', 'saving') : t('measure_self', 'save_btn')}
+          {success
+            ? (<><Check size={18} /> {editId ? t('measure_self', 'updated') : t('measure_self', 'saved')}</>)
+            : saving
+              ? t('measure_self', 'saving')
+              : editId ? t('measure_self', 'save_changes_btn') : t('measure_self', 'save_btn')}
         </button>
       </div>
     </div>
+  )
+}
+
+export default function MeasureBySelfPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-dvh bg-white flex items-center justify-center">
+        <div className="w-10 h-10 rounded-full border-2 border-pink-200 border-t-pink-500 animate-spin" />
+      </div>
+    }>
+      <MeasureBySelfContent />
+    </Suspense>
   )
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from 'react'
 import Link from 'next/link'
-import { Ruler, User, ChevronRight, Plus, Check } from 'lucide-react'
+import { Ruler, User, ChevronRight, Plus, Check, Trash2 } from 'lucide-react'
 import BottomNav from '@/components/layout/BottomNav'
 import PageHeader from '@/components/layout/PageHeader'
 import { createClient } from '@/lib/supabase/client'
@@ -14,9 +14,15 @@ export default function MeasurementsPage() {
   const { user, loading: authLoading } = useApp()
   const { t } = useLanguage()
 
+  const translateGender = (gender: string): string =>
+    gender === 'female' ? t('measurements', 'gender_female') : gender === 'male' ? t('measurements', 'gender_male') : gender
+  const translateUnit = (unit: string): string =>
+    unit === 'cm' ? t('measurements', 'unit_cm_short') : unit === 'in' ? t('measurements', 'unit_in_short') : unit
+
   const [measurements, setMeasurements] = useState<Measurement[]>([])
   const [loading, setLoading] = useState(true)
   const [fetchError, setFetchError] = useState('')
+  const [deletingId, setDeletingId] = useState<string | null>(null)
 
   // This ref ensures we run the fetch EXACTLY ONCE per component mount.
   // It physically cannot loop because once set to true, no further fetches happen
@@ -82,6 +88,24 @@ export default function MeasurementsPage() {
   // the body only runs once per (user, authLoading) pair.
   }, [authLoading, user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const handleDelete = async (id: string) => {
+    if (!user) return
+    if (!window.confirm(t('measurements', 'delete_confirm'))) return
+    setDeletingId(id)
+    const { error } = await createClient()
+      .from('measurements')
+      .delete()
+      .eq('id', id)
+      .eq('user_id', user.id)
+    setDeletingId(null)
+    if (error) {
+      console.error('[Measurements] Delete error:', error.message)
+      setFetchError(t('measurements', 'delete_failed'))
+      return
+    }
+    setMeasurements(prev => prev.filter(m => m.id !== id))
+  }
+
   return (
     <div className="min-h-dvh bg-white pb-24">
       <PageHeader title={t('measurements', 'title')} showBack={false} />
@@ -125,12 +149,12 @@ export default function MeasurementsPage() {
         {/* Saved measurements */}
         <div>
           <div className="flex items-center justify-between mb-3">
-            <h2 style={{ fontSize: 17, fontWeight: 700, color: '#1a1a1a' }}>Saved Profiles</h2>
+            <h2 style={{ fontSize: 17, fontWeight: 700, color: '#1a1a1a' }}>{t('measurements', 'saved_profiles')}</h2>
             <Link href="/measurements/self"
               className="flex items-center gap-1 px-3 py-1.5 rounded-xl"
               style={{ background: '#fce4ec' }}>
               <Plus size={14} color="#e91e8c" />
-              <span style={{ fontSize: 12, color: '#e91e8c', fontWeight: 600 }}>Add</span>
+              <span style={{ fontSize: 12, color: '#e91e8c', fontWeight: 600 }}>{t('measurements', 'add')}</span>
             </Link>
           </div>
 
@@ -141,7 +165,7 @@ export default function MeasurementsPage() {
             </div>
           ) : fetchError ? (
             <div className="text-center py-10 rounded-2xl" style={{ background: '#fff0f0' }}>
-              <p style={{ color: '#d32f2f', fontSize: 14, fontWeight: 600 }}>Could not load measurements</p>
+              <p style={{ color: '#d32f2f', fontSize: 14, fontWeight: 600 }}>{t('measurements', 'could_not_load')}</p>
               <p style={{ color: '#9e9e9e', fontSize: 12, marginTop: 4 }}>{fetchError}</p>
               <button
                 onClick={() => {
@@ -155,7 +179,7 @@ export default function MeasurementsPage() {
                 }}
                 className="mt-4 px-5 py-2 rounded-xl text-sm font-semibold"
                 style={{ background: '#fce4ec', color: '#e91e8c' }}>
-                Retry
+                {t('measurements', 'retry')}
               </button>
             </div>
           ) : measurements.length === 0 ? (
@@ -166,7 +190,7 @@ export default function MeasurementsPage() {
               <Link href="/measurements/self"
                 className="inline-block mt-4 px-5 py-2 rounded-xl text-sm font-semibold"
                 style={{ background: '#fce4ec', color: '#e91e8c' }}>
-                Add your first profile
+                {t('measurements', 'add_first_profile_btn')}
               </Link>
             </div>
           ) : (
@@ -174,22 +198,32 @@ export default function MeasurementsPage() {
               {measurements.map(m => (
                 <div key={m.id} className="flex items-center gap-3 p-4 rounded-2xl"
                   style={{ background: 'white', boxShadow: '0 2px 8px rgba(0,0,0,0.07)' }}>
-                  <div className="w-12 h-12 rounded-xl flex items-center justify-center"
-                    style={{ background: m.gender === 'female' ? '#fce4ec' : '#e3f2fd' }}>
-                    <User size={20} color={m.gender === 'female' ? '#e91e8c' : '#1565c0'} />
-                  </div>
-                  <div className="flex-1">
-                    <p style={{ fontSize: 15, fontWeight: 700, color: '#1a1a1a' }}>{m.name}</p>
-                    <p style={{ fontSize: 12, color: '#9e9e9e', textTransform: 'capitalize' }}>
-                      {m.gender} • {(m as Measurement & { unit?: string }).unit ?? 'cm'} • {new Date(m.created_at).toLocaleDateString()}
-                    </p>
-                  </div>
-                  {m.is_default && (
-                    <span className="flex items-center gap-1 px-2 py-1 rounded-lg"
-                      style={{ background: '#e8f5e9', fontSize: 11, color: '#2e7d32', fontWeight: 600 }}>
-                      <Check size={10} /> {t('measurements', 'default_label')}
-                    </span>
-                  )}
+                  <Link href={`/measurements/self?id=${m.id}`} className="flex items-center gap-3 flex-1 min-w-0">
+                    <div className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0"
+                      style={{ background: m.gender === 'female' ? '#fce4ec' : '#e3f2fd' }}>
+                      <User size={20} color={m.gender === 'female' ? '#e91e8c' : '#1565c0'} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p style={{ fontSize: 15, fontWeight: 700, color: '#1a1a1a' }} className="truncate">{m.name}</p>
+                      <p style={{ fontSize: 12, color: '#9e9e9e' }}>
+                        {translateGender(m.gender)} • {translateUnit((m as Measurement & { unit?: string }).unit ?? 'cm')} • {new Date(m.created_at).toLocaleDateString()}
+                      </p>
+                    </div>
+                    {m.is_default && (
+                      <span className="flex items-center gap-1 px-2 py-1 rounded-lg flex-shrink-0"
+                        style={{ background: '#e8f5e9', fontSize: 11, color: '#2e7d32', fontWeight: 600 }}>
+                        <Check size={10} /> {t('measurements', 'default_label')}
+                      </span>
+                    )}
+                    <ChevronRight size={16} color="#9e9e9e" className="flex-shrink-0" />
+                  </Link>
+                  <button
+                    onClick={() => handleDelete(m.id)}
+                    disabled={deletingId === m.id}
+                    className="p-2.5 rounded-xl flex-shrink-0 transition-all"
+                    style={{ background: '#fff0f0', opacity: deletingId === m.id ? 0.5 : 1 }}>
+                    <Trash2 size={16} color="#f44336" />
+                  </button>
                 </div>
               ))}
             </div>

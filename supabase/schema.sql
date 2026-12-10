@@ -107,13 +107,17 @@ create policy "Anyone can view tailors" on public.tailors for select using (true
 -- ============================================================
 create table if not exists public.tailor_reviews (
   id uuid primary key default uuid_generate_v4(),
-  tailor_id uuid references public.tailors(id) on delete cascade not null,
+  -- tailor_id references the real tailor's profiles.id (role='tailor'), NOT the
+  -- legacy seed `tailors` table below — tailors in this app are profiles.
+  tailor_id uuid references public.profiles(id) on delete cascade not null,
   user_id uuid references public.profiles(id) on delete cascade not null,
   user_name text not null,
   rating integer not null check (rating between 1 and 5),
   comment text not null,
+  order_id uuid, -- the order this review was left for (no FK: orders table is created below)
   created_at timestamptz default now()
 );
+create unique index if not exists tailor_reviews_order_id_unique on public.tailor_reviews(order_id) where order_id is not null;
 
 alter table public.tailor_reviews enable row level security;
 create policy "Anyone can view reviews" on public.tailor_reviews for select using (true);
@@ -135,6 +139,7 @@ create table if not exists public.orders (
   measurement_id uuid references public.measurements(id),
   image_urls text[] default '{}',
   price numeric,
+  commission_rate numeric not null default 0.10,
   pickup_date date,
   pickup_time text,
   pickup_address text,

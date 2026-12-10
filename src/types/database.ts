@@ -90,6 +90,7 @@ export interface TailorReview {
   user_name: string
   rating: number
   comment: string
+  order_id: string | null
   created_at: string
 }
 

@@ -46,6 +46,11 @@ export default function MapPicker({ lat, lng, onSelect }: Props) {
       center: [lat, lng],
       zoom: 14,
       zoomControl: true,
+      // Fade animation's requestAnimationFrame loop can get interrupted when
+      // this component unmounts/remounts quickly (e.g. React effect re-runs),
+      // leaving tiles stuck at partial opacity instead of fully visible.
+      // Disabling it makes tiles render at full opacity as soon as they load.
+      fadeAnimation: false,
     })
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {

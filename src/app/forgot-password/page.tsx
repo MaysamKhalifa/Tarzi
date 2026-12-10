@@ -46,9 +46,15 @@ export default function ForgotPasswordPage() {
 
   const handleResend = async () => {
     setResending(true)
+    setError('')
     try {
       const { error: err } = await sendReset(email)
-      if (!err) setResent(true)
+      if (err) {
+        console.error('[forgot-password] resend failed:', err.status, err.message)
+        setError(err.message || t('forgot_password', 'err_generic'))
+      } else {
+        setResent(true)
+      }
     } finally {
       setResending(false)
     }
@@ -71,6 +77,13 @@ export default function ForgotPasswordPage() {
         <p style={{ color: '#9e9e9e', fontSize: 13, lineHeight: 1.7, marginBottom: 24 }}>
           {t('forgot_password', 'sent_check')}
         </p>
+
+        {error && (
+          <div className="w-full mb-4 px-4 py-3 rounded-xl text-sm"
+            style={{ background: '#fff0f0', color: '#d32f2f', border: '1px solid #ffcdd2' }}>
+            {error}
+          </div>
+        )}
 
         {resent && (
           <div className="w-full flex items-center gap-2 mb-4 px-4 py-3 rounded-xl" style={{ background: '#e8f5e9' }}>

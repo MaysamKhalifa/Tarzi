@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
@@ -66,6 +66,19 @@ export default function ProfilePage() {
   })
   const [savingNotif, setSavingNotif] = useState(false)
   const [notifSaved, setNotifSaved] = useState(false)
+
+  // profile loads asynchronously after initial render, so re-sync notifToggles
+  // once the real preferences arrive (otherwise saved toggles appear reverted)
+  useEffect(() => {
+    if (!profile) return
+    const prefs = profile.notification_preferences as Record<string, boolean> | null
+    setNotifToggles({
+      orders: prefs?.orders ?? true,
+      messages: prefs?.messages ?? true,
+      promos: prefs?.promos ?? false,
+      news: prefs?.news ?? false,
+    })
+  }, [profile])
   const [avatarUrl, setAvatarUrl] = useState<string | null>(profile?.avatar_url || null)
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
 
@@ -140,7 +153,7 @@ export default function ProfilePage() {
     {
       title: t('profile', 'account'),
       items: [
-        { icon: Bell, label: t('profile', 'notifications'), action: () => setActiveModal('notifications') },
+        { icon: Bell, label: t('profile', 'notifications'), href: '/notifications' },
         { icon: Package, label: t('profile', 'order_history'), href: '/orders' },
         { icon: Heart, label: t('profile', 'saved_tailors'), href: '/saved-tailors' },
         { icon: Ruler, label: t('profile', 'measurements'), href: '/measurements' },
@@ -156,6 +169,7 @@ export default function ProfilePage() {
     {
       title: t('profile', 'support_title'),
       items: [
+        { icon: Bell, label: t('profile', 'notif_settings'), action: () => setActiveModal('notifications') },
         { icon: Settings, label: t('profile', 'settings'), action: () => setActiveModal('settings') },
         { icon: HelpCircle, label: t('profile', 'help'), action: () => setActiveModal('help') },
         { icon: FileText, label: t('profile', 'terms'), action: () => setActiveModal('terms') },
@@ -165,7 +179,7 @@ export default function ProfilePage() {
 
   const MODAL_CONTENT: Record<NonNullable<ModalType>, { title: string; content: React.ReactNode }> = {
     notifications: {
-      title: t('profile', 'notifications'),
+      title: t('profile', 'notif_settings'),
       content: (
         <div className="flex flex-col gap-3">
           {([

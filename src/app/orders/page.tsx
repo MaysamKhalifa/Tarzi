@@ -2,9 +2,10 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { Package, MessageCircle, Clock, CheckCircle, Truck, XCircle, Scissors, RefreshCw, Sparkles } from 'lucide-react'
+import { Package, MessageCircle, Clock, CheckCircle, Truck, XCircle, Scissors, RefreshCw, Sparkles, Star, X } from 'lucide-react'
 import BottomNav from '@/components/layout/BottomNav'
 import PageHeader from '@/components/layout/PageHeader'
+import StarRating from '@/components/ui/StarRating'
 import { createClient } from '@/lib/supabase/client'
 import { useApp } from '@/lib/context/AppContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
@@ -27,12 +28,18 @@ const SERVICE_ICONS = { alterations: Scissors, from_scratch: Sparkles, upcycling
 
 export default function OrdersPage() {
   // Pull both user AND the auth-loading flag from context
-  const { user, loading: authLoading } = useApp()
+  const { user, profile, loading: authLoading } = useApp()
   const { t, isRTL } = useLanguage()
   const [orders, setOrders] = useState<Order[]>([])
   const [ordersLoading, setOrdersLoading] = useState(true)
   const [fetchError, setFetchError] = useState('')
   const [tab, setTab] = useState<Tab>('in_progress')
+  const [reviewedOrderIds, setReviewedOrderIds] = useState<Set<string>>(new Set())
+  const [reviewOrder, setReviewOrder] = useState<Order | null>(null)
+  const [reviewRating, setReviewRating] = useState(0)
+  const [reviewComment, setReviewComment] = useState('')
+  const [reviewSubmitting, setReviewSubmitting] = useState(false)
+  const [reviewError, setReviewError] = useState('')
 
   useEffect(() => {
     if (authLoading) return
@@ -89,6 +96,54 @@ export default function OrdersPage() {
 
     return () => { supabase.removeChannel(channel); clearTimeout(safetyTimer) }
   }, [user?.id, authLoading, t])
+
+  // Track which delivered orders the user has already reviewed (never allow duplicate reviews)
+  useEffect(() => {
+    if (!user) return
+    const supabase = createClient()
+    supabase
+      .from('tailor_reviews')
+      .select('order_id')
+      .eq('user_id', user.id)
+      .then(({ data }) => {
+        setReviewedOrderIds(new Set((data || []).map((r: { order_id: string | null }) => r.order_id).filter(Boolean) as string[]))
+      })
+  }, [user?.id])
+
+  const openReviewModal = (order: Order) => {
+    setReviewOrder(order)
+    setReviewRating(0)
+    setReviewComment('')
+    setReviewError('')
+  }
+
+  const closeReviewModal = () => {
+    if (reviewSubmitting) return
+    setReviewOrder(null)
+  }
+
+  const submitReview = async () => {
+    if (!reviewOrder || !user || reviewRating === 0 || !reviewOrder.tailor_id) return
+    setReviewSubmitting(true)
+    setReviewError('')
+    const supabase = createClient()
+    const { error } = await supabase.from('tailor_reviews').insert({
+      tailor_id: reviewOrder.tailor_id,
+      user_id: user.id,
+      user_name: profile?.full_name || 'Customer',
+      rating: reviewRating,
+      comment: reviewComment.trim() || '—',
+      order_id: reviewOrder.id,
+    })
+    if (error) {
+      setReviewError(error.message)
+      setReviewSubmitting(false)
+      return
+    }
+    setReviewedOrderIds(prev => new Set([...prev, reviewOrder.id]))
+    setReviewSubmitting(false)
+    setReviewOrder(null)
+  }
 
   const doneStatuses = ['delivered', 'cancelled', 'declined']
   const inProgress = orders.filter(o => !doneStatuses.includes(o.status))
@@ -236,6 +291,11 @@ export default function OrdersPage() {
                         💬 {t('orders', 'tailor_note_prefix')}: {order.tailor_note}
                       </span>
                     )}
+                    {order.status === 'cancelled' && order.decline_reason && (
+                      <span style={{ background: '#fff0f0', color: '#d32f2f', padding: '4px 8px', borderRadius: 6, marginTop: 2 }}>
+                        ✕ {t('orders', 'decline_reason')}: {order.decline_reason}
+                      </span>
+                    )}
                   </div>
 
                   <div className="flex gap-2">
@@ -244,18 +304,82 @@ export default function OrdersPage() {
                       style={{ background: '#fce4ec', color: '#e91e8c' }}>
                       <MessageCircle size={14} /> {t('orders', 'chat')}
                     </Link>
-                    <Link href={`/delivery?orderId=${order.id}`}
-                      className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-sm font-semibold"
-                      style={{ background: '#f9f9f9', color: '#555' }}>
-                      <Truck size={14} /> {t('orders', 'track')}
-                    </Link>
+                    {order.status !== 'cancelled' && (
+                      <Link href={`/delivery?orderId=${order.id}`}
+                        className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-sm font-semibold"
+                        style={{ background: '#f9f9f9', color: '#555' }}>
+                        <Truck size={14} /> {t('orders', 'track')}
+                      </Link>
+                    )}
                   </div>
+
+                  {order.status === 'delivered' && order.tailor_id && (
+                    reviewedOrderIds.has(order.id) ? (
+                      <div className="flex items-center justify-center gap-1.5 py-2.5 mt-2 rounded-xl text-sm font-semibold"
+                        style={{ background: '#e8f5e9', color: '#2e7d32' }}>
+                        <CheckCircle size={14} /> {t('orders', 'reviewed')}
+                      </div>
+                    ) : (
+                      <button onClick={() => openReviewModal(order)}
+                        className="w-full flex items-center justify-center gap-1.5 py-2.5 mt-2 rounded-xl text-sm font-semibold"
+                        style={{ background: 'linear-gradient(135deg, #e91e8c 0%, #f06292 100%)', color: 'white' }}>
+                        <Star size={14} /> {t('orders', 'leave_review')}
+                      </button>
+                    )
+                  )}
                 </div>
               )
             })}
           </div>
         )}
       </div>
+
+      {/* Leave a review modal */}
+      {reviewOrder && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center" style={{ background: 'rgba(0,0,0,0.4)' }}
+          onClick={closeReviewModal}>
+          <div className="w-full max-w-[430px] bg-white rounded-t-3xl"
+            onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+              <h2 style={{ fontSize: 18, fontWeight: 700, color: '#1a1a1a' }}>
+                {t('orders', 'review_modal_title')}
+              </h2>
+              <button onClick={closeReviewModal} className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: '#f5f5f5' }}>
+                <X size={16} color="#555" />
+              </button>
+            </div>
+            <div className="px-5 py-5 pb-8 flex flex-col gap-4">
+              <p style={{ fontSize: 13, color: '#9e9e9e' }}>
+                {reviewOrder.tailor_name} • {reviewOrder.garment_type}
+              </p>
+              <div className="flex flex-col items-center gap-2 py-2">
+                <p style={{ fontSize: 13, fontWeight: 600, color: '#555' }}>{t('tailor_profile', 'rating_prompt')}</p>
+                <StarRating value={reviewRating} size={32} interactive onChange={setReviewRating} />
+              </div>
+              <textarea
+                value={reviewComment}
+                onChange={e => setReviewComment(e.target.value)}
+                placeholder={t('tailor_profile', 'comment_placeholder')}
+                rows={4}
+                className="w-full p-3 rounded-2xl text-sm outline-none resize-none"
+                style={{ background: '#f9f9f9', border: '1px solid #f0f0f0' }}
+              />
+              {reviewError && (
+                <p style={{ fontSize: 12, color: '#d32f2f' }}>{reviewError}</p>
+              )}
+              <button
+                onClick={submitReview}
+                disabled={reviewRating === 0 || reviewSubmitting}
+                className="w-full py-3.5 rounded-full text-white font-bold text-sm"
+                style={{
+                  background: reviewRating === 0 || reviewSubmitting ? '#f0a9c8' : 'linear-gradient(135deg, #e91e8c 0%, #f06292 100%)',
+                }}>
+                {reviewSubmitting ? t('tailor_profile', 'submitting_review') : t('tailor_profile', 'submit_review')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <BottomNav />
     </div>

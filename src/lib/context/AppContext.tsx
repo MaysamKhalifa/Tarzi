@@ -2,6 +2,8 @@
 
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { useLanguage } from '@/lib/context/LanguageContext'
+import type { Language } from '@/lib/i18n'
 import type { User } from '@supabase/supabase-js'
 import type { Profile, Order } from '@/types/database'
 
@@ -32,6 +34,7 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | undefined>(undefined)
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
+  const { setLanguage } = useLanguage()
   const [user, setUser] = useState<User | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [cart, setCart] = useState<CartItem[]>([])
@@ -58,12 +61,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         .single()
       if (data) {
         setProfile(data as Profile)
-        // Apply saved language preference
+        // Apply saved language preference — routed through LanguageContext so
+        // the `lang` state that drives t() stays in sync (not just localStorage/DOM)
         const lang = (data as Record<string, unknown>).preferred_language as string | undefined
         if (lang && ['en', 'ar', 'ur'].includes(lang)) {
-          localStorage.setItem('tarzi_lang', lang)
-          document.documentElement.setAttribute('lang', lang)
-          document.documentElement.setAttribute('dir', ['ar', 'ur'].includes(lang) ? 'rtl' : 'ltr')
+          setLanguage(lang as Language)
         }
       }
     } catch {

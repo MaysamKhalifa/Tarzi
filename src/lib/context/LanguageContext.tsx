@@ -42,7 +42,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       try {
         const { createClient } = await import('@/lib/supabase/client')
         const supabase = createClient()
-        await supabase.from('profiles').update({ language: newLang }).eq('id', userId)
+        await supabase.from('profiles').update({ preferred_language: newLang }).eq('id', userId)
       } catch {
         // Non-critical — localStorage already saved
       }
