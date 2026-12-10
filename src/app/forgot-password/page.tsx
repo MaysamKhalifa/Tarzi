@@ -17,18 +17,20 @@ export default function ForgotPasswordPage() {
 
   const sendReset = async (targetEmail: string) => {
     const supabase = createClient()
-    // Hardcoded to the canonical production domain, not window.location.origin:
-    // Supabase only honors redirectTo when it exactly matches an entry in
-    // Authentication -> URL Configuration -> Redirect URLs. If a user happens
-    // to submit this form from a non-canonical origin (e.g. a bare apex
-    // domain that differs from what's allowlisted), a dynamic origin here
-    // would silently get rejected and Supabase would fall back to the
-    // project's default Site URL instead -- landing the email's link
-    // somewhere unexpected. This also lets both apps share one email
-    // template via {{ .RedirectTo }}.
-    return supabase.auth.resetPasswordForEmail(targetEmail, {
-      redirectTo: 'https://www.tarzi.ae/reset-password',
-    })
+    // On production, force the canonical www domain rather than trusting
+    // window.location.origin: Supabase only honors redirectTo when it
+    // exactly matches an entry in Authentication -> URL Configuration ->
+    // Redirect URLs, and a user landing on the bare apex domain would
+    // otherwise send a redirectTo that's silently rejected (falling back to
+    // the project's Site URL instead). On any other origin -- a Vercel
+    // preview deployment, localhost -- fall back to the current origin so
+    // the email link loops back to that same deployment instead of always
+    // pointing at production (needs that origin allowlisted in Supabase too,
+    // e.g. via a Vercel-preview wildcard entry).
+    const { hostname, origin } = window.location
+    const isProduction = hostname === 'tarzi.ae' || hostname === 'www.tarzi.ae'
+    const redirectTo = isProduction ? 'https://www.tarzi.ae/reset-password' : `${origin}/reset-password`
+    return supabase.auth.resetPasswordForEmail(targetEmail, { redirectTo })
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
