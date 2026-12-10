@@ -7,13 +7,12 @@ import { Scissors, User, Phone, Mail, CheckCircle, RefreshCw, ShieldCheck } from
 import { createClient } from '@/lib/supabase/client'
 import { useLanguage } from '@/lib/context/LanguageContext'
 import LanguageSelector from '@/components/LanguageSelector'
-import PasswordField from '@/components/PasswordField'
+import PasswordField, { isPasswordValid } from '@/components/PasswordField'
 
 export default function SignupPage() {
   const router = useRouter()
   const { t } = useLanguage()
   const [form, setForm] = useState({ fullName: '', email: '', phone: '', password: '', confirmPassword: '' })
-  const [passwordValid, setPasswordValid] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [emailSent, setEmailSent] = useState(false)
@@ -25,10 +24,17 @@ export default function SignupPage() {
   const [verifying, setVerifying] = useState(false)
   const [verifyError, setVerifyError] = useState('')
 
+  const passwordUserInputs = [form.fullName, form.email, form.email.split('@')[0], 'tarzi'].filter(Boolean)
+
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!form.fullName || !form.email || !form.password) { setError(t('signup', 'err_required')); return }
-    if (!passwordValid) { setError(t('password_field', 'err_weak_score')); return }
+    // Validate synchronously here rather than trusting a state value fed by
+    // a child useEffect, which can lag a fast type-then-submit sequence
+    // (e.g. browser autofill + Enter).
+    if (!isPasswordValid(form.password, form.confirmPassword, passwordUserInputs)) {
+      setError(t('password_field', 'err_weak_score')); return
+    }
 
     setLoading(true)
     setError('')
@@ -275,8 +281,7 @@ export default function SignupPage() {
             confirmPassword={form.confirmPassword}
             onPasswordChange={v => update('password', v)}
             onConfirmPasswordChange={v => update('confirmPassword', v)}
-            userInputs={[form.fullName, form.email, form.email.split('@')[0], 'tarzi'].filter(Boolean)}
-            onValidityChange={setPasswordValid}
+            userInputs={passwordUserInputs}
           />
 
           <button type="submit" disabled={loading}

@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { Scissors, CheckCircle, XCircle, Loader2, ShieldCheck } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useLanguage } from '@/lib/context/LanguageContext'
-import PasswordField from '@/components/PasswordField'
+import PasswordField, { isPasswordValid } from '@/components/PasswordField'
 
 // Link-based reset via Supabase's token_hash method (not PKCE/implicit):
 // the email link is {{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery,
@@ -27,7 +27,6 @@ export default function ResetPasswordPage() {
   const [verifyError, setVerifyError] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  const [passwordValid, setPasswordValid] = useState(false)
   const [userEmail, setUserEmail] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -70,7 +69,12 @@ export default function ResetPasswordPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!password || !confirmPassword) { setError(t('reset_password', 'err_required')); return }
-    if (!passwordValid) { setError(t('password_field', 'err_weak_score')); return }
+    // Validate synchronously here rather than trusting a state value fed by
+    // a child useEffect, which can lag a fast type-then-submit sequence.
+    const userInputs = [userEmail, userEmail.split('@')[0], 'tarzi'].filter(Boolean)
+    if (!isPasswordValid(password, confirmPassword, userInputs)) {
+      setError(t('password_field', 'err_weak_score')); return
+    }
     setSaving(true)
     setError('')
     try {
@@ -179,7 +183,6 @@ export default function ResetPasswordPage() {
             onPasswordChange={setPassword}
             onConfirmPasswordChange={setConfirmPassword}
             userInputs={[userEmail, userEmail.split('@')[0], 'tarzi'].filter(Boolean)}
-            onValidityChange={setPasswordValid}
           />
 
           <button type="submit" disabled={saving}
