@@ -3,9 +3,10 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Eye, EyeOff, Scissors, CheckCircle, XCircle, Loader2, ShieldCheck } from 'lucide-react'
+import { Scissors, CheckCircle, XCircle, Loader2, ShieldCheck } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import PasswordField, { isPasswordValid } from '@/components/PasswordField'
 
 // Link-based reset via Supabase's token_hash method (not PKCE/implicit):
 // the email link is {{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery,
@@ -26,7 +27,7 @@ export default function ResetPasswordPage() {
   const [verifyError, setVerifyError] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
+  const [userEmail, setUserEmail] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -54,6 +55,10 @@ export default function ResetPasswordPage() {
         setStatus('invalid')
         return
       }
+      // Pass the now-authenticated user's own email to the strength meter so
+      // identity-based passwords (e.g. "Tarzi-" + their email) score low.
+      const { data: userData } = await supabase.auth.getUser()
+      if (userData.user?.email) setUserEmail(userData.user.email)
       setStatus('ready')
     } catch (err) {
       console.error('[reset-password] Unexpected error verifying link:', err)
@@ -64,9 +69,12 @@ export default function ResetPasswordPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!password || !confirmPassword) { setError(t('reset_password', 'err_required')); return }
-    if (password.length < 8) { setError(t('reset_password', 'err_length')); return }
-    if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9])/.test(password)) { setError(t('reset_password', 'err_weak')); return }
-    if (password !== confirmPassword) { setError(t('reset_password', 'err_match')); return }
+    // Validate synchronously here rather than trusting a state value fed by
+    // a child useEffect, which can lag a fast type-then-submit sequence.
+    const userInputs = [userEmail, userEmail.split('@')[0], 'tarzi'].filter(Boolean)
+    if (!isPasswordValid(password, confirmPassword, userInputs)) {
+      setError(t('password_field', 'err_weak_score')); return
+    }
     setSaving(true)
     setError('')
     try {
@@ -74,7 +82,9 @@ export default function ResetPasswordPage() {
       const { error: err } = await supabase.auth.updateUser({ password })
       if (err) {
         console.error('[reset-password] updateUser failed:', err.status, err.message)
-        setError(err.message)
+        const isWeakPassword = err.code === 'weak_password'
+          || /password/i.test(err.message) && /weak|characters|should contain/i.test(err.message)
+        setError(isWeakPassword ? t('password_field', 'err_weak_server') : err.message)
         setSaving(false)
         return
       }
@@ -86,8 +96,6 @@ export default function ResetPasswordPage() {
       setSaving(false)
     }
   }
-
-  const InputStyle = { border: '1.5px solid #e8e8e8', background: '#fafafa', fontSize: 15 }
 
   if (status === 'loading') {
     return (
@@ -169,36 +177,13 @@ export default function ResetPasswordPage() {
         )}
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <div>
-            <label style={{ fontSize: 13, fontWeight: 600, color: '#555', display: 'block', marginBottom: 6 }}>
-              {t('reset_password', 'password')}
-            </label>
-            <div className="relative">
-              <input type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)}
-                placeholder={t('reset_password', 'placeholder_password')} className="w-full px-4 py-3.5 rounded-xl pr-12 outline-none transition-all"
-                style={InputStyle} onFocus={e => e.target.style.borderColor = '#e91e8c'} onBlur={e => e.target.style.borderColor = '#e8e8e8'} />
-              <button type="button" onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-4 top-1/2 -translate-y-1/2" style={{ color: '#9e9e9e' }}>
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
-            <p style={{ fontSize: 11, color: '#9e9e9e', marginTop: 4 }}>{t('reset_password', 'password_hint')}</p>
-          </div>
-
-          <div>
-            <label style={{ fontSize: 13, fontWeight: 600, color: '#555', display: 'block', marginBottom: 6 }}>
-              {t('reset_password', 'confirm_password')}
-            </label>
-            <div className="relative">
-              <input type={showPassword ? 'text' : 'password'} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)}
-                placeholder={t('reset_password', 'placeholder_confirm')} className="w-full px-4 py-3.5 rounded-xl pr-12 outline-none transition-all"
-                style={InputStyle} onFocus={e => e.target.style.borderColor = '#e91e8c'} onBlur={e => e.target.style.borderColor = '#e8e8e8'} />
-              <button type="button" onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-4 top-1/2 -translate-y-1/2" style={{ color: '#9e9e9e' }}>
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
-          </div>
+          <PasswordField
+            password={password}
+            confirmPassword={confirmPassword}
+            onPasswordChange={setPassword}
+            onConfirmPasswordChange={setConfirmPassword}
+            userInputs={[userEmail, userEmail.split('@')[0], 'tarzi'].filter(Boolean)}
+          />
 
           <button type="submit" disabled={saving}
             className="w-full py-4 rounded-full text-white font-bold text-base mt-2 transition-all"
