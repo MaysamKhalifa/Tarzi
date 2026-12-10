@@ -17,8 +17,17 @@ export default function ForgotPasswordPage() {
 
   const sendReset = async (targetEmail: string) => {
     const supabase = createClient()
+    // Hardcoded to the canonical production domain, not window.location.origin:
+    // Supabase only honors redirectTo when it exactly matches an entry in
+    // Authentication -> URL Configuration -> Redirect URLs. If a user happens
+    // to submit this form from a non-canonical origin (e.g. a bare apex
+    // domain that differs from what's allowlisted), a dynamic origin here
+    // would silently get rejected and Supabase would fall back to the
+    // project's default Site URL instead -- landing the email's link
+    // somewhere unexpected. This also lets both apps share one email
+    // template via {{ .RedirectTo }}.
     return supabase.auth.resetPasswordForEmail(targetEmail, {
-      redirectTo: `${window.location.origin}/reset-password`,
+      redirectTo: 'https://www.tarzi.ae/reset-password',
     })
   }
 
