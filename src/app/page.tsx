@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import { Scissors } from 'lucide-react'
 
 export default async function RootPage() {
   let isLoggedIn = false
@@ -30,16 +29,14 @@ export default async function RootPage() {
           background: 'linear-gradient(160deg, #e91e8c 0%, #f06292 50%, #fce4ec 100%)',
         }}
       >
-        <div
-          style={{
-            width: 96, height: 96, borderRadius: 28, background: 'white',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            marginBottom: 20, boxShadow: '0 8px 30px rgba(233,30,140,0.3)',
-          }}
-        >
-          <Scissors size={48} color="#e91e8c" strokeWidth={1.8} />
-        </div>
-        <h1 style={{ fontSize: 40, fontWeight: 800, color: 'white', letterSpacing: -0.5 }}>tarzi</h1>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/brand/tarzi-logo.png"
+          alt="Tarzi"
+          width={140}
+          height={140}
+          style={{ borderRadius: 32, marginBottom: 20, boxShadow: '0 8px 30px rgba(233,30,140,0.3)' }}
+        />
         <p style={{ color: 'rgba(255,255,255,0.9)', fontSize: 16, marginTop: 8, textAlign: 'center', maxWidth: 320 }}>
           Custom tailoring, delivered to your door
         </p>
