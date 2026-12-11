@@ -69,10 +69,12 @@ export default function ResetPasswordPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!password || !confirmPassword) { setError(t('reset_password', 'err_required')); return }
-    // Validate synchronously here rather than trusting a state value fed by
-    // a child useEffect, which can lag a fast type-then-submit sequence.
+    // Validate here (not a state value fed by a child useEffect, which can
+    // lag a fast type-then-submit sequence) -- this awaits the lazy-loaded
+    // zxcvbn dictionaries if they haven't finished loading yet, so submit
+    // is blocked until the full strength check has actually run.
     const userInputs = [userEmail, userEmail.split('@')[0], 'tarzi'].filter(Boolean)
-    if (!isPasswordValid(password, confirmPassword, userInputs)) {
+    if (!(await isPasswordValid(password, confirmPassword, userInputs))) {
       setError(t('password_field', 'err_weak_score')); return
     }
     setSaving(true)
