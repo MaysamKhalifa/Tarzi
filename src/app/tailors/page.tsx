@@ -7,6 +7,7 @@ import BottomNav from '@/components/layout/BottomNav'
 import { createClient } from '@/lib/supabase/client'
 import { useApp } from '@/lib/context/AppContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 
 type ServiceFilter = 'all' | 'alterations' | 'from_scratch' | 'upcycling'
 
@@ -73,6 +74,7 @@ function SkeletonCard() {
 export default function TailorsPage() {
   const { user } = useApp()
   const { t } = useLanguage()
+  usePageTitle(t('tailors', 'title'))
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<ServiceFilter>('all')
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set())

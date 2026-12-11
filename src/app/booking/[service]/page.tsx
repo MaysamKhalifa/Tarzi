@@ -9,6 +9,7 @@ import { MALE_GARMENTS, FEMALE_GARMENTS, MALE_UPCYCLING_ITEMS, FEMALE_UPCYCLING_
 import { createClient } from '@/lib/supabase/client'
 import { useApp } from '@/lib/context/AppContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 import type { Measurement } from '@/types/database'
 
 type Gender = 'male' | 'female'
@@ -88,6 +89,7 @@ function BookingContent({ serviceParam }: { serviceParam: string }) {
   const svcKey = (serviceParam as ServiceType) in SERVICE_META ? (serviceParam as ServiceType) : 'alterations'
   const meta = SERVICE_META[svcKey]
   const Icon = meta.icon
+  usePageTitle(meta.label)
 
   const preselectedGender = (searchParams.get('gender') as Gender) || 'female'
   const preselectedTailor = searchParams.get('tailorId') || ''

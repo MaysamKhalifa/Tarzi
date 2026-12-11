@@ -7,6 +7,7 @@ import PageHeader from '@/components/layout/PageHeader'
 import BottomNav from '@/components/layout/BottomNav'
 import { createClient } from '@/lib/supabase/client'
 import { useApp } from '@/lib/context/AppContext'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 import type { Order } from '@/types/database'
 
 const STEPS = [
@@ -23,6 +24,7 @@ function DeliveryContent() {
   const searchParams = useSearchParams()
   const orderId = searchParams.get('orderId')
   const { user } = useApp()
+  usePageTitle('Delivery Tracking')
   const [orders, setOrders] = useState<Order[]>([])
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
   const [loading, setLoading] = useState(true)

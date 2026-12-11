@@ -1,0 +1,13 @@
+{
+  "name": "Tarzi – Your Tailor, Your Style",
+  "short_name": "Tarzi",
+  "description": "Connect with skilled Dubai tailors for alterations, bespoke clothing from scratch, and garment upcycling.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#e91e8c",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

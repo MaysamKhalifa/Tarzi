@@ -14,6 +14,7 @@ import PageHeader from '@/components/layout/PageHeader'
 import { useApp } from '@/lib/context/AppContext'
 import { createClient } from '@/lib/supabase/client'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 
 const MapPicker = dynamic(() => import('@/components/MapPicker'), {
   ssr: false,
@@ -48,6 +49,7 @@ const TIME_SLOTS = generateTimeSlots()
 export default function BagPage() {
   const router = useRouter()
   const { t, isRTL } = useLanguage()
+  usePageTitle(t('bag', 'title'))
   const { cart, removeFromCart, clearCart, cartTotal, user } = useApp()
   const [pickupDate, setPickupDate] = useState('')
   const [pickupTime, setPickupTime] = useState('')

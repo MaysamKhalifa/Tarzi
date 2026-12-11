@@ -7,12 +7,14 @@ import BottomNav from '@/components/layout/BottomNav'
 import { useApp } from '@/lib/context/AppContext'
 import { SAMPLE_TAILORS } from '@/lib/data/tailors'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 
 type Gender = 'male' | 'female'
 
 export default function HomePage() {
   const { profile } = useApp()
   const { t } = useLanguage()
+  usePageTitle(t('nav', 'home'))
   const [gender, setGender] = useState<Gender>('female')
   const [search, setSearch] = useState('')
 

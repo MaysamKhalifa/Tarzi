@@ -3,15 +3,18 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Scissors, User, Phone, Mail, CheckCircle, RefreshCw, ShieldCheck } from 'lucide-react'
+import { Scissors, User, Mail, CheckCircle, RefreshCw, ShieldCheck } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useLanguage } from '@/lib/context/LanguageContext'
 import LanguageSelector from '@/components/LanguageSelector'
 import PasswordField, { isPasswordValid } from '@/components/PasswordField'
+import PhoneField from '@/components/PhoneField'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 
 export default function SignupPage() {
   const router = useRouter()
   const { t } = useLanguage()
+  usePageTitle(t('signup', 'title'))
   const [form, setForm] = useState({ fullName: '', email: '', phone: '', password: '', confirmPassword: '' })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -23,12 +26,14 @@ export default function SignupPage() {
   const [code, setCode] = useState('')
   const [verifying, setVerifying] = useState(false)
   const [verifyError, setVerifyError] = useState('')
+  const [phoneValid, setPhoneValid] = useState(true)
 
   const passwordUserInputs = [form.fullName, form.email, form.email.split('@')[0], 'tarzi'].filter(Boolean)
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!form.fullName || !form.email || !form.password) { setError(t('signup', 'err_required')); return }
+    if (form.phone && !phoneValid) { setError(t('phone_field', 'err_invalid_generic')); return }
     // Validate here (not a state value fed by a child useEffect, which can
     // lag a fast type-then-submit sequence) -- this awaits the lazy-loaded
     // zxcvbn dictionaries if they haven't finished loading yet, so submit
@@ -267,15 +272,12 @@ export default function SignupPage() {
               style={InputStyle} onFocus={e => e.target.style.borderColor = '#e91e8c'} onBlur={e => e.target.style.borderColor = '#e8e8e8'} />
           </div>
 
-          <div>
-            <label style={{ fontSize: 13, fontWeight: 600, color: '#555', display: 'block', marginBottom: 6 }}>{t('signup', 'phone')}</label>
-            <div className="relative">
-              <input type="tel" value={form.phone} onChange={e => update('phone', e.target.value)}
-                placeholder={t('signup', 'placeholder_phone')} className="w-full px-4 py-3.5 rounded-xl pl-11 outline-none transition-all"
-                style={InputStyle} onFocus={e => e.target.style.borderColor = '#e91e8c'} onBlur={e => e.target.style.borderColor = '#e8e8e8'} />
-              <Phone size={16} className="absolute left-4 top-1/2 -translate-y-1/2" color="#9e9e9e" />
-            </div>
-          </div>
+          <PhoneField
+            value={form.phone}
+            onChange={v => update('phone', v)}
+            onValidityChange={setPhoneValid}
+            label={t('signup', 'phone')}
+          />
 
           <PasswordField
             password={form.password}

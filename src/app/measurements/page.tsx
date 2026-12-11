@@ -8,11 +8,13 @@ import PageHeader from '@/components/layout/PageHeader'
 import { createClient } from '@/lib/supabase/client'
 import { useApp } from '@/lib/context/AppContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 import type { Measurement } from '@/types/database'
 
 export default function MeasurementsPage() {
   const { user, loading: authLoading } = useApp()
   const { t } = useLanguage()
+  usePageTitle(t('measurements', 'title'))
 
   const [measurements, setMeasurements] = useState<Measurement[]>([])
   const [loading, setLoading] = useState(true)

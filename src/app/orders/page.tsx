@@ -8,6 +8,7 @@ import PageHeader from '@/components/layout/PageHeader'
 import { createClient } from '@/lib/supabase/client'
 import { useApp } from '@/lib/context/AppContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 import type { Order } from '@/types/database'
 
 type Tab = 'in_progress' | 'done'
@@ -29,6 +30,7 @@ export default function OrdersPage() {
   // Pull both user AND the auth-loading flag from context
   const { user, loading: authLoading } = useApp()
   const { t, isRTL } = useLanguage()
+  usePageTitle(t('orders', 'title'))
   const [orders, setOrders] = useState<Order[]>([])
   const [ordersLoading, setOrdersLoading] = useState(true)
   const [fetchError, setFetchError] = useState('')

@@ -6,6 +6,7 @@ import PageHeader from '@/components/layout/PageHeader'
 import { createClient } from '@/lib/supabase/client'
 import { useApp } from '@/lib/context/AppContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 import type { ChatMessage, Order } from '@/types/database'
 
 export default function ChatPage({ params }: { params: Promise<{ orderId: string }> }) {
@@ -13,6 +14,7 @@ export default function ChatPage({ params }: { params: Promise<{ orderId: string
   const { user, profile } = useApp()
   const { t, isRTL } = useLanguage()
   const [order, setOrder] = useState<Order | null>(null)
+  usePageTitle(order?.tailor_name || t('chat', 'chat_with_tailor'))
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)

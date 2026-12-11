@@ -7,6 +7,7 @@ import { MapPin, Clock, Phone, Heart, ChevronLeft, Scissors, Check, MessageCircl
 import { createClient } from '@/lib/supabase/client'
 import { useApp } from '@/lib/context/AppContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 import type { PortfolioItem } from '@/types/database'
 
 interface TailorProfile {
@@ -39,6 +40,10 @@ export default function TailorProfilePage({ params }: { params: Promise<{ id: st
   const [portfolio, setPortfolio] = useState<PortfolioItem[]>([])
   const [loading, setLoading] = useState(true)
   const [expandedImage, setExpandedImage] = useState<string | null>(null)
+
+  // Placed before the loading/!tailor early returns below so the hook call
+  // order stays stable across renders.
+  usePageTitle(tailor ? (tailor.shop_name || tailor.full_name || undefined) : tl('tailors', 'title'))
 
   // Load tailor profile from Supabase
   useEffect(() => {

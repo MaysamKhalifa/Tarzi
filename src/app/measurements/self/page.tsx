@@ -6,6 +6,7 @@ import PageHeader from '@/components/layout/PageHeader'
 import { createClient } from '@/lib/supabase/client'
 import { useApp } from '@/lib/context/AppContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 import { Check } from 'lucide-react'
 
 type Gender = 'male' | 'female'
@@ -74,6 +75,7 @@ export default function MeasureBySelfPage() {
   const router = useRouter()
   const { user } = useApp()
   const { t, isRTL } = useLanguage()
+  usePageTitle(t('measurements', 'self'))
   const [name, setName] = useState('')
   const [gender, setGender] = useState<Gender>('female')
   const [unit, setUnit] = useState<Unit>('cm')

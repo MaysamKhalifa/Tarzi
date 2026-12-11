@@ -8,6 +8,7 @@ import BottomNav from '@/components/layout/BottomNav'
 import { createClient } from '@/lib/supabase/client'
 import { useApp } from '@/lib/context/AppContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 
 interface SavedTailorProfile {
   id: string
@@ -21,6 +22,7 @@ interface SavedTailorProfile {
 export default function SavedTailorsPage() {
   const { user, loading: authLoading } = useApp()
   const { t, isRTL } = useLanguage()
+  usePageTitle(t('saved_tailors', 'title'))
   const [savedTailors, setSavedTailors] = useState<SavedTailorProfile[]>([])
   const [loading, setLoading] = useState(true)
 

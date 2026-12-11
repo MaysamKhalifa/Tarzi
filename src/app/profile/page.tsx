@@ -14,6 +14,8 @@ import { createClient } from '@/lib/supabase/client'
 import { useLanguage } from '@/lib/context/LanguageContext'
 import LanguageSelector from '@/components/LanguageSelector'
 import ChangePasswordForm from '@/components/ChangePasswordForm'
+import PhoneField from '@/components/PhoneField'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 
 type ModalType = 'notifications' | 'payment' | 'settings' | 'change_password' | 'help' | 'terms' | null
 
@@ -21,23 +23,20 @@ function PhoneRow({ phone, onSave }: { phone: string; onSave: (v: string) => voi
   const { t } = useLanguage()
   const [editing, setEditing] = useState(false)
   const [val, setVal] = useState(phone)
+  const [valid, setValid] = useState(true)
   if (editing) {
+    const blocked = !!val && !valid
     return (
-      <div className="flex items-center gap-1 mt-0.5">
-        <input
-          type="tel"
-          value={val}
-          onChange={e => setVal(e.target.value)}
-          placeholder={t('profile', 'phone_placeholder')}
-          autoFocus
-          className="flex-1 px-2 py-1 rounded-lg text-xs outline-none min-w-0"
-          style={{ border: '1.5px solid #e91e8c', fontSize: 12 }}
-        />
-        <button
-          onClick={() => { onSave(val); setEditing(false) }}
-          className="px-2 py-1 rounded-lg text-white text-xs font-bold flex-shrink-0"
-          style={{ background: '#e91e8c', fontSize: 10 }}>✓</button>
-        <button onClick={() => setEditing(false)} className="text-xs text-gray-400 px-1">✕</button>
+      <div className="mt-1">
+        <PhoneField value={val} onChange={setVal} onValidityChange={setValid} />
+        <div className="flex items-center gap-2 mt-1.5">
+          <button
+            onClick={() => { if (blocked) return; onSave(val); setEditing(false) }}
+            disabled={blocked}
+            className="px-3 py-1 rounded-lg text-white text-xs font-bold"
+            style={{ background: blocked ? '#f9a0c8' : '#e91e8c' }}>{t('common', 'save')}</button>
+          <button onClick={() => setEditing(false)} className="text-xs text-gray-400 px-1">{t('common', 'cancel')}</button>
+        </div>
       </div>
     )
   }
@@ -55,6 +54,7 @@ export default function ProfilePage() {
   const router = useRouter()
   const { user, profile, refreshProfile } = useApp()
   const { t, isRTL } = useLanguage()
+  usePageTitle(t('profile', 'title'))
   const [editingName, setEditingName] = useState(false)
   const [newName, setNewName] = useState(profile?.full_name || '')
   const [saving, setSaving] = useState(false)

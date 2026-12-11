@@ -7,6 +7,7 @@ import BottomNav from '@/components/layout/BottomNav'
 import { createClient } from '@/lib/supabase/client'
 import { useApp } from '@/lib/context/AppContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 import type { Order } from '@/types/database'
 
 const SERVICE_ICONS = { alterations: Scissors, from_scratch: Sparkles, upcycling: RefreshCw }
@@ -25,6 +26,7 @@ function timeAgo(dateStr: string, t: ReturnType<typeof useLanguage>['t']) {
 export default function ChatListPage() {
   const { user, loading: authLoading } = useApp()
   const { t, isRTL } = useLanguage()
+  usePageTitle(t('chat', 'title'))
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
 

@@ -7,11 +7,13 @@ import { Eye, EyeOff, Scissors, ShieldCheck } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useLanguage } from '@/lib/context/LanguageContext'
 import LanguageSelector from '@/components/LanguageSelector'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 
 function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { t, isRTL } = useLanguage()
+  usePageTitle(t('login', 'title'))
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)

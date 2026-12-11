@@ -8,6 +8,7 @@ import BottomNav from '@/components/layout/BottomNav'
 import { createClient } from '@/lib/supabase/client'
 import { useApp } from '@/lib/context/AppContext'
 import type { UserAddress } from '@/types/database'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 
 // Dubai city center as default
 const DUBAI_CENTER = { lat: 25.2048, lng: 55.2708 }
@@ -24,6 +25,7 @@ const MapPicker = dynamic(() => import('@/components/MapPicker'), {
 
 export default function LocationPage() {
   const { user } = useApp()
+  usePageTitle('My Addresses')
   const [addresses, setAddresses] = useState<UserAddress[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
