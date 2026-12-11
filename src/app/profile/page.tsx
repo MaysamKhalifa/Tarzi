@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
-  User, Bell, Package, Heart, CreditCard, Settings,
+  User, Bell, Package, Heart, CreditCard, Settings, Lock,
   HelpCircle, FileText, LogOut, ChevronRight, Camera, Edit3,
   X, MapPin, Ruler, Check
 } from 'lucide-react'
@@ -13,8 +13,9 @@ import { useApp } from '@/lib/context/AppContext'
 import { createClient } from '@/lib/supabase/client'
 import { useLanguage } from '@/lib/context/LanguageContext'
 import LanguageSelector from '@/components/LanguageSelector'
+import ChangePasswordForm from '@/components/ChangePasswordForm'
 
-type ModalType = 'notifications' | 'payment' | 'settings' | 'help' | 'terms' | null
+type ModalType = 'notifications' | 'payment' | 'settings' | 'change_password' | 'help' | 'terms' | null
 
 function PhoneRow({ phone, onSave }: { phone: string; onSave: (v: string) => void }) {
   const { t } = useLanguage()
@@ -145,6 +146,7 @@ export default function ProfilePage() {
         { icon: Heart, label: t('profile', 'saved_tailors'), href: '/saved-tailors' },
         { icon: Ruler, label: t('profile', 'measurements'), href: '/measurements' },
         { icon: MapPin, label: t('profile', 'addresses'), href: '/location' },
+        { icon: Lock, label: t('profile', 'change_password'), action: () => setActiveModal('change_password') },
       ],
     },
     {
@@ -215,6 +217,10 @@ export default function ProfilePage() {
           </div>
         </div>
       ),
+    },
+    change_password: {
+      title: t('change_password', 'title'),
+      content: <ChangePasswordForm email={user?.email || ''} fullName={profile?.full_name || ''} />,
     },
     settings: {
       title: t('settings_modal', 'title'),
